@@ -172,6 +172,13 @@ It builds real frozen core CLIs and hash-locked extension bundles on native
 Linux x64, macOS arm64, and Windows x64 runners, each with CPython 3.11 and 3.12.
 All six bundles must succeed before installation tests start.
 
+Before freezing the core CLI, the workflow adds the extension's direct dependency
+pins to a temporary `extension-constraints` dependency group in the core checkout.
+uv resolves this group with the core graph, but the build excludes the group from
+installation. This prevents shared dependencies from drifting away from the
+extension pins without embedding the extension or its extra dependencies in core.
+Neither repository's release dependency files are changed.
+
 Automatic runs use a pinned, protocol-2-compatible OpenLinkToken commit rather
 than a moving branch. OpenLinkToken also calls this reusable workflow on its own
 pull requests with a pinned extension revision. Update the counterpart pins

@@ -7,12 +7,15 @@ Regression tests for standalone bundle extension discovery.
 import json
 import re
 import runpy
+import subprocess
 import sys
+import textwrap
 import types
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from packaging.requirements import Requirement
 
 
 REPOSITORY_ROOT = Path(__file__).parents[3]
@@ -24,6 +27,9 @@ INSTALL_PS1_PATH = REPOSITORY_ROOT / "scripts" / "install.ps1"
 BUMPVERSION_PATH = REPOSITORY_ROOT / ".bumpversion.cfg"
 PYPROJECT_PATH = REPOSITORY_ROOT / "pyproject.toml"
 REQUIREMENTS_DEV_PATH = REPOSITORY_ROOT / "requirements-dev.txt"
+INTEGRATION_WORKFLOW_PATH = (
+    REPOSITORY_ROOT / ".github" / "workflows" / "standalone-integration.yml"
+)
 
 DEV_CORE_SOURCE_REF = "develop"
 RELEASE_CORE_SOURCE_REF = "main"
@@ -320,6 +326,64 @@ def test_dev_and_release_core_sources_use_expected_branches():
     assert len(set(locked_core_refs)) == 1
     assert len(locked_core_refs[0]) == 40
     int(locked_core_refs[0], 16)
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 11), reason="Standalone core builds use Python 3.11 or 3.12"
+)
+@pytest.mark.parametrize("existing_constraints", [[], ["certifi==2026.10.23"]])
+def test_integration_core_applies_extension_pins_without_installing_them(
+    tmp_path, existing_constraints
+):
+    """Constrain the core graph without installing extension-only dependencies."""
+    tomllib = pytest.importorskip("tomllib")
+    workflow = INTEGRATION_WORKFLOW_PATH.read_text(encoding="utf-8")
+    build_step = workflow.split("      - name: Build actual standalone core CLI\n", 1)[
+        1
+    ].split("      - uses:", 1)[0]
+    prepare = re.search(
+        r"          python - <<'PY'\n(.*?)          PY\n", build_step, re.DOTALL
+    )
+    assert prepare is not None, "Core resolution must include extension dependency pins"
+    assert "--no-group extension-constraints" in build_step
+
+    core = tmp_path / "core"
+    extension = tmp_path / "extension"
+    core.mkdir()
+    extension.mkdir()
+    project = core / "pyproject.toml"
+    project.write_text(
+        '[project]\nname = "integration-core"\nversion = "0.0.0"\n'
+        'requires-python = ">=3.11"\ndependencies = ["httpx>=0.28.1"]\n'
+        "[tool.uv]\npackage = false\n"
+        '[dependency-groups]\ndev = ["pytest"]\nextension-constraints = '
+        + json.dumps(existing_constraints)
+        + "\n",
+        encoding="utf-8",
+    )
+    requirements = [
+        "httpx==0.28.1",
+        "packaging>=26.3,<27.0; python_full_version >= '3.11'",
+    ]
+    (extension / "pyproject.toml").write_text(
+        "[project]\ndependencies = " + json.dumps(requirements) + "\n",
+        encoding="utf-8",
+    )
+
+    subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(prepare.group(1))],
+        cwd=core,
+        check=True,
+    )
+    prepared = tomllib.loads(project.read_text(encoding="utf-8"))
+    assert prepared["project"]["dependencies"] == ["httpx>=0.28.1"]
+    assert prepared["tool"]["uv"]["package"] is False
+    assert prepared["dependency-groups"]["dev"] == ["pytest"]
+    assert set(
+        map(Requirement, prepared["dependency-groups"]["extension-constraints"])
+    ) == set(map(Requirement, existing_constraints + requirements))
+    assert not (core / ".venv").exists()
+    assert not (core / "uv.lock").exists()
 
 
 def _run_spec_with_inventory_writer(tmp_path, inventory_writer):
