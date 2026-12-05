@@ -157,20 +157,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import subprocess
-          import tomllib
-          from pathlib import Path
-
-          dependencies = tomllib.loads(
-              Path("../extension/pyproject.toml").read_text(encoding="utf-8")
-          )["project"]["dependencies"]
-          subprocess.run(
-              ["uv", "add", "--frozen", "--group", "extension-constraints", *dependencies],
-              check=True,
-          )
-          PY
-          uv sync --all-packages --no-group extension-constraints --python "${{ matrix.python }}"
+          uv sync --all-packages --python "${{ matrix.python }}"
           uv run --no-sync python -c \
             'import sys; assert f"cp{sys.version_info.major}{sys.version_info.minor}" == "${{ matrix.abi }}"'
           uv run --no-sync pyinstaller --clean --noconfirm \

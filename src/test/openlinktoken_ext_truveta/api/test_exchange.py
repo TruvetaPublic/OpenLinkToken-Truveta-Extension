@@ -5,6 +5,7 @@ Unit tests for exchange_api.py — API endpoint calls for exchange negotiation.
 """
 
 import asyncio
+import json
 from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
@@ -71,6 +72,53 @@ def _sample_public_key() -> str:
 
 
 class TestCallExchangeEndpoint:
+    @pytest.mark.parametrize("status_code", [200, 401])
+    def test_real_httpx_transport_preserves_exchange_contract(self, status_code):
+        """Exercise HTTPX serialization and status handling through the real client."""
+        requests = []
+        payload = {
+            "exchangeId": "ex-123",
+            "encryptedHashingKey": "encrypted-secret",
+            "truvetaPublicKey": "server-spki-b64",
+            "encryptedRotationIv": "encrypted-iv",
+            "numRotations": 50,
+            "binWidth": 0.05,
+            "dimensionBias": [],
+        }
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(status_code, json=payload)
+
+        client = httpx.AsyncClient
+        with patch(
+            "openlinktoken_ext_truveta.api.exchange.httpx.AsyncClient",
+            side_effect=lambda **kwargs: client(
+                transport=httpx.MockTransport(respond), **kwargs
+            ),
+        ):
+            if status_code == 200:
+                result = call_exchange_endpoint(
+                    "https://api.test.com/openlink", _sample_public_key(), "test-token"
+                )
+                assert result["exchangeId"] == "ex-123"
+                assert result["encryptedRotationIv"] == "encrypted-iv"
+            else:
+                with pytest.raises(httpx.HTTPStatusError) as exc:
+                    call_exchange_endpoint(
+                        "https://api.test.com/openlink",
+                        _sample_public_key(),
+                        "test-token",
+                    )
+                assert exc.value.response.status_code == 401
+
+        assert len(requests) == 1
+        assert requests[0].method == "POST"
+        assert str(requests[0].url) == "https://api.test.com/openlink/v1/Exchange"
+        assert requests[0].headers["Authorization"] == "Bearer test-token"
+        assert requests[0].headers["Content-Type"] == "application/json"
+        assert json.loads(requests[0].content)["publicKey"]
+
     def test_service_client_uses_develop_exchange_route(self):
         response = Mock()
         response.json.return_value = {

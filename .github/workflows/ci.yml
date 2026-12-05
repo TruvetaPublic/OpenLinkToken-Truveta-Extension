@@ -50,6 +50,11 @@ jobs:
       - name: Run tests with pytest
         run: pytest src/test -v --junitxml=test-results-${{ matrix.python-version }}.xml
 
+      - name: Verify minimum HTTPX compatibility
+        run: |
+          uv pip install --system "httpx==0.28.1"
+          pytest src/test/openlinktoken_ext_truveta/api/test_exchange.py src/test/openlinktoken_ext_truveta/test_exchange_api.py -q
+
       - name: Publish unit test results
         if: always()
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0

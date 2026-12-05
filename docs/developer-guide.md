@@ -54,6 +54,10 @@ OpenLinkToken `develop` branch, and installs dev tools (`pytest`, `bump2version`
 versions `>=2.2.1,<3.0.0`.
 
 Keep shared dependency pins in `pyproject.toml` compatible with OpenLinkToken.
+HTTPX allows `>=0.28.1,<0.30` so the extension can reuse either tested core-provided
+version instead of requiring an exact match. The generated requirements files
+still lock the bundled HTTPX version and hashes. To refresh that lock, append
+`--upgrade-package httpx` to the commands below.
 After changing a pin, regenerate both requirements files:
 
 ```bash
@@ -154,6 +158,7 @@ CI is defined in `.github/workflows/ci.yml` and runs on every push and pull requ
 3. Installs the package with dev extras.
 4. Lints with flake8 and autoflake (unused import detection).
 5. Runs the test suite (`pytest`).
+   It also reruns exchange API tests with HTTPX 0.28.1 to verify the supported minimum.
 6. Builds the wheel and sdist (`python -m build`).
 7. Uploads `dist/` as a build artifact (7-day retention).
 
@@ -172,12 +177,13 @@ It builds real frozen core CLIs and hash-locked extension bundles on native
 Linux x64, macOS arm64, and Windows x64 runners, each with CPython 3.11 and 3.12.
 All six bundles must succeed before installation tests start.
 
-Before freezing the core CLI, the workflow adds the extension's direct dependency
-pins to a temporary `extension-constraints` dependency group in the core checkout.
-uv resolves this group with the core graph, but the build excludes the group from
-installation. This prevents shared dependencies from drifting away from the
-extension pins without embedding the extension or its extra dependencies in core.
-Neither repository's release dependency files are changed.
+The core dependency graph is resolved independently, without extension-imposed
+constraints. Bundle validation reuses core-provided HTTPX 0.28.1 or 0.29.0 when the
+extension metadata permits it, while rejecting untested HTTPX 0.30 versions.
+The extension's locked HTTPX wheel is installed only when core does not provide it.
+The frozen dependency-bundle installer is present in the official core 2.3.0
+release; the official 2.2.1 release predates it, even though the pinned development
+baseline reports a 2.2.1 package version.
 
 Automatic runs use a pinned, protocol-2-compatible OpenLinkToken commit rather
 than a moving branch. OpenLinkToken also calls this reusable workflow on its own
