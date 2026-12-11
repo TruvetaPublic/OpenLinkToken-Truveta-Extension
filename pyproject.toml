@@ -5,7 +5,7 @@ requires-python = ">=3.10"
 description = "Open Link Token extension for Truveta-specific CLI commands"
 dependencies = [
     "requests==2.34.2",
-    "cryptography==50.0.2",
+    "cryptography==51.0.1",
     "httpx>=0.28.1,<0.30",
     "pydantic==2.14.4",
     "packaging>=26.3,<27.0",
