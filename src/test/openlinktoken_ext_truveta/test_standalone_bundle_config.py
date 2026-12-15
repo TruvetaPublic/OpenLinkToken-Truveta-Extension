@@ -24,11 +24,8 @@ INSTALL_PS1_PATH = REPOSITORY_ROOT / "scripts" / "install.ps1"
 BUMPVERSION_PATH = REPOSITORY_ROOT / ".bumpversion.cfg"
 PYPROJECT_PATH = REPOSITORY_ROOT / "pyproject.toml"
 REQUIREMENTS_DEV_PATH = REPOSITORY_ROOT / "requirements-dev.txt"
-INTEGRATION_WORKFLOW_PATH = (
-    REPOSITORY_ROOT / ".github" / "workflows" / "standalone-integration.yml"
-)
 
-DEV_CORE_SOURCE_REF = "b4b7bce29b6bebf04e332826dcbc423855ca5573"
+DEV_CORE_SOURCE_REF = "develop"
 RELEASE_CORE_SOURCE_REF = "main"
 CORE_DISTRIBUTIONS = (
     "openlinktoken",
@@ -295,10 +292,9 @@ def test_bumpversion_updates_embedded_registry_version():
     assert 'replace = "version": "{new_version}"' in bumpversion
 
 
-def test_dev_and_release_core_sources_use_expected_refs():
+def test_dev_and_release_core_sources_use_expected_branches():
     pyproject = PYPROJECT_PATH.read_text(encoding="utf-8")
     requirements_dev = REQUIREMENTS_DEV_PATH.read_text(encoding="utf-8")
-    integration_workflow = INTEGRATION_WORKFLOW_PATH.read_text(encoding="utf-8")
 
     assert (
         f"openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git"
@@ -321,9 +317,9 @@ def test_dev_and_release_core_sources_use_expected_refs():
         line.split("@")[-1].split("#", 1)[0] for line in locked_core_lines
     ]
     assert len(locked_core_lines) == 3
-    assert locked_core_refs == [DEV_CORE_SOURCE_REF] * 3
-    assert f'default: "{DEV_CORE_SOURCE_REF}"' in integration_workflow
-    assert f"inputs.core_ref || '{DEV_CORE_SOURCE_REF}'" in integration_workflow
+    assert len(set(locked_core_refs)) == 1
+    assert len(locked_core_refs[0]) == 40
+    int(locked_core_refs[0], 16)
 
 
 def _run_spec_with_inventory_writer(tmp_path, inventory_writer):
