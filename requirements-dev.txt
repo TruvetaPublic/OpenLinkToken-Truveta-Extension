@@ -475,17 +475,17 @@ httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscrip
     --hash=sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60 \
     --hash=sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32
     # via httpx2
-huggingface-hub==2.5.0 \
-    --hash=sha256:6ad8a9ea6f7e7b193f16cd94616cd2291fcde073bd20c28a73b567bfcc2ed94d \
-    --hash=sha256:f8565260f2031f5a62301d01d8d80bf6f889390f3c3f1b1cfe6d7e10b5a02db8
+huggingface-hub==2.6.0 \
+    --hash=sha256:791b73d55fb6f9a9472398f85d95497934d4c9edf22ac100dbd6053ba5fa6dcb \
+    --hash=sha256:d3b9bd106a477dc45cff89c2dff8877ea5bb6938c0b8427dba02a8a7f6fcbe79
     # via tokenizers
 humanfriendly==10.0 ; python_full_version < '3.11' \
     --hash=sha256:1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477 \
     --hash=sha256:6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc
     # via coloredlogs
-idna==3.20 \
-    --hash=sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44 \
-    --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+idna==3.21 \
+    --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
+    --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
     # via
     #   anyio
     #   httpx
@@ -655,10 +655,10 @@ nvidia-cuda-runtime-cu12==12.9.79 ; platform_machine == 'x86_64' and sys_platfor
     --hash=sha256:83469a846206f2a733db0c42e223589ab62fd2fabac4432d2f8802de4bded0a4 \
     --hash=sha256:8e018af8fa02363876860388bd10ccb89eb9ab8fb0aa749aaf58430a9f7c4891
     # via onnxruntime-gpu
-nvidia-cudnn-cu12==9.28.1.4 ; platform_machine == 'x86_64' and sys_platform == 'linux' \
-    --hash=sha256:3467aafa9b260e6adf5fbbfc0e21d180133305b42032aa1160be2d3142bb8b09 \
-    --hash=sha256:cbcf6f33c77fef3aa61d3fec36f2e89b07eb27d65b9f369c1adf3cfee08c2c21 \
-    --hash=sha256:ef24078b4d2f45e80b5ce425f9e4a190bc48806e8c9ea1467496f85ed9b0a1fe
+nvidia-cudnn-cu12==9.29.0.40 ; platform_machine == 'x86_64' and sys_platform == 'linux' \
+    --hash=sha256:39ebddf6846e0a7db26fc22ce19388dfd668985ebe1f416c385f6fa1bbdf1bc7 \
+    --hash=sha256:69e3b98a4307d9981cdb9503e252a9c7d1d760ded838b5728db98b714ba97088 \
+    --hash=sha256:d9b9184290e7f9997bcd7ccaef4e992f7f736e0717755bbd6002afac611e97aa
     # via onnxruntime-gpu
 nvidia-cufft-cu12==11.4.1.4 ; platform_machine == 'x86_64' and sys_platform == 'linux' \
     --hash=sha256:1a28c9b12260a1aa7a8fd12f5ebd82d027963d635ba82ff39a1acfa7c4c0fbcf \
@@ -675,7 +675,7 @@ nvidia-nvjitlink-cu12==12.9.86 ; platform_machine == 'x86_64' and sys_platform =
     --hash=sha256:cc6fcec260ca843c10e34c936921a1c426b351753587fdd638e8cff7b16bb9db \
     --hash=sha256:e3f1171dbdc83c5932a45f0f4c99180a70de9bd2718c1ab77d14104f6d7147f9
     # via nvidia-cufft-cu12
-onnxruntime==1.23.2 ; python_full_version < '3.11' and (platform_machine != 'x86_64' or sys_platform != 'linux') \
+onnxruntime==1.23.2 ; (python_full_version < '3.11' and platform_machine != 'x86_64') or (python_full_version < '3.11' and sys_platform != 'linux') \
     --hash=sha256:0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc \
     --hash=sha256:0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77 \
     --hash=sha256:162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95 \
@@ -699,7 +699,7 @@ onnxruntime==1.23.2 ; python_full_version < '3.11' and (platform_machine != 'x86
     --hash=sha256:da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e \
     --hash=sha256:e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145
     # via openlinktoken-core-ai
-onnxruntime==1.25.1 ; python_full_version >= '3.11' and (platform_machine != 'x86_64' or sys_platform != 'linux') \
+onnxruntime==1.25.1 ; (python_full_version >= '3.11' and platform_machine != 'x86_64') or (python_full_version >= '3.11' and sys_platform != 'linux') \
     --hash=sha256:03e800b3a4b48d9f3a2d23aacc4fa95486a3b406b14e51d1a9b8b6981d9adf9c \
     --hash=sha256:06280b06604660595037f783c6d24bc70cbe5c6093975f194cd1482e77d450de \
     --hash=sha256:08717d6eee2820807ba60b1b17032af207bd7aaca5b6c4abaee71f83feae877b \
@@ -748,13 +748,13 @@ onnxruntime-gpu==1.25.1 ; python_full_version >= '3.11' and platform_machine == 
     --hash=sha256:dacff3a1e1590da3caa08f86e65ae12c589b4f0a11205047bad2203948111917 \
     --hash=sha256:fcdd93f7a74659e08137b5d9c705390e57b37ac86e6956ec0d7ccd81001afe0c
     # via openlinktoken-core-ai
-openlinktoken @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@0a8b8db9c10b0417072a4c25b8ef68cd933c5021#subdirectory=lib/python/openlinktoken
+openlinktoken @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@3b86737e2bd14a168072049ee3e859dfe89711f4#subdirectory=lib/python/openlinktoken
     # via
     #   openlinktoken-cli
     #   openlinktoken-core-ai
-openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@0a8b8db9c10b0417072a4c25b8ef68cd933c5021#subdirectory=lib/python/openlinktoken-cli
+openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@3b86737e2bd14a168072049ee3e859dfe89711f4#subdirectory=lib/python/openlinktoken-cli
     # via openlinktoken-ext-truveta (pyproject.toml)
-openlinktoken-core-ai @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@0a8b8db9c10b0417072a4c25b8ef68cd933c5021#subdirectory=lib/python/openlinktoken-core-ai
+openlinktoken-core-ai @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@3b86737e2bd14a168072049ee3e859dfe89711f4#subdirectory=lib/python/openlinktoken-core-ai
     # via openlinktoken-cli
 packaging==26.3 \
     --hash=sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79 \
