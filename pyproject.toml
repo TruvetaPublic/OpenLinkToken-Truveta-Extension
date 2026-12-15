@@ -16,7 +16,7 @@ truveta = "openlinktoken_ext_truveta.extension:TruvetaExtension"
 
 [project.optional-dependencies]
 dev = [
-    "openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@develop#subdirectory=lib/python/openlinktoken-cli",
+    "openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@b4b7bce29b6bebf04e332826dcbc423855ca5573#subdirectory=lib/python/openlinktoken-cli",
     "pytest==9.2.0",
     "bump2version==1.0.1",
     "build==1.6.1",
