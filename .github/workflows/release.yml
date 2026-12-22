@@ -59,8 +59,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install package with dev extras
-        run: uv pip install --system -e ".[dev]"
+      - name: Sync locked project and dev dependencies
+        run: uv sync --locked --extra dev --default-index https://pypi.org/simple
 
       - name: Build wheel and sdist
         run: uv build
@@ -133,8 +133,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install extension bundle tooling
-        run: uv pip install --system -e .
+      - name: Sync locked extension bundle tooling
+        run: uv sync --locked --default-index https://pypi.org/simple
 
       - name: Download built extension wheel
         uses: actions/download-artifact@v8
@@ -156,25 +156,17 @@ jobs:
           fi
           wheel_path="${wheel_paths[0]}"
           mkdir -p dependency-wheels bundle-assets
-          python - <<'PY'
-          from pathlib import Path
-
-          requirements = Path("requirements.txt").read_text(encoding="utf-8")
-          lines = [
-              line for line in requirements.splitlines()
-              if line.strip() != "-e ."
-          ]
-          Path("bundle-requirements.txt").write_text(
-              "\n".join(lines) + "\n",
-              encoding="utf-8",
-          )
-          PY
+          uv export --locked --no-dev --no-emit-project \
+            --format requirements.txt \
+            --output-file bundle-requirements.txt \
+            --default-index https://pypi.org/simple
           python -m pip download \
             --require-hashes \
             --only-binary=:all: \
             --dest dependency-wheels \
-            --requirement bundle-requirements.txt
-          PYTHONPATH=bundle-tooling/src/main python -m openlinktoken_ext_truveta.util.extension_bundles \
+            --requirement bundle-requirements.txt \
+            --index-url https://pypi.org/simple
+          PYTHONPATH=bundle-tooling/src/main uv run --no-sync python -m openlinktoken_ext_truveta.util.extension_bundles \
             --version "${VERSION}" \
             --target "${{ matrix.target }}" \
             --python-abi "${{ matrix.python_abi }}" \
@@ -215,8 +207,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install extension manifest tooling
-        run: uv pip install --system -e .
+      - name: Sync locked extension manifest tooling
+        run: uv sync --locked --default-index https://pypi.org/simple
 
       - name: Download built distributions
         uses: actions/download-artifact@v8
@@ -255,7 +247,7 @@ jobs:
           for bundle_path in "${bundle_paths[@]}"; do
             bundle_args+=(--bundle "$bundle_path")
           done
-          PYTHONPATH=src/main python -m openlinktoken_ext_truveta.util.extension_manifests \
+          PYTHONPATH=src/main uv run --no-sync python -m openlinktoken_ext_truveta.util.extension_manifests \
             --version "${VERSION}" \
             --wheel "${wheel_paths[0]}" \
             "${bundle_args[@]}" \
@@ -387,10 +379,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install package and PyInstaller
-        run: |
-          uv pip install --system -e ".[release]"
-          uv pip install --system -r pyinstaller-requirements.txt
+      - name: Sync locked release dependencies and PyInstaller
+        run: uv sync --locked --extra release --group standalone --default-index https://pypi.org/simple
 
       - name: Verify macOS arm64 runner
         if: runner.os == 'macOS'
@@ -402,11 +392,11 @@ jobs:
 
       - name: Build standalone bundle (macOS arm64)
         if: runner.os == 'macOS'
-        run: OLT_TARGET_ARCH=arm64 pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
+        run: OLT_TARGET_ARCH=arm64 uv run --no-sync pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
 
       - name: Build standalone bundle (Linux / Windows)
         if: runner.os != 'macOS'
-        run: pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
+        run: uv run --no-sync pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
 
       - name: Install ORAS
         uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4

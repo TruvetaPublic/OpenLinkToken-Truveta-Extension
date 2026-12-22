@@ -26,7 +26,7 @@
 ### Prerequisites
 
 - Python 3.12
-- [uv](https://docs.astral.sh/uv/) (recommended) or `pip`
+- [uv](https://docs.astral.sh/uv/)
 - [ORAS](https://oras.land/) 1.3.3, required to retrieve OpenLinkToken's ML1 assets outside the dev container
 - Access to [TruvetaPublic/OpenLinkToken](https://github.com/TruvetaPublic/OpenLinkToken) on GitHub (the `openlinktoken-cli` dev dependency is installed from this repo)
 
@@ -35,35 +35,24 @@
 ### Install Dependencies
 
 ```bash
-uv venv .venv
-source .venv/bin/activate
-uv pip install -e ".[dev]"
+uv sync --locked --extra dev --default-index https://pypi.org/simple
 ```
 
-Or with pip:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
-
-This installs the package in editable mode, pulls `openlinktoken-cli` from the
-OpenLinkToken `develop` branch, and installs dev tools (`pytest`, `bump2version`,
-`build`, `autoflake`, `flake8`). The Truveta extension supports OpenLinkToken core
-versions `>=2.2.1,<3.0.0`.
+This creates or updates `.venv`, installs the package in editable mode, pulls
+`openlinktoken-cli` from the OpenLinkToken `develop` branch, and installs dev
+tools (`pytest`, `bump2version`, `build`, `autoflake`, `flake8`). The Truveta
+extension supports OpenLinkToken core versions `>=2.2.1,<3.0.0`.
 
 Keep shared dependency pins in `pyproject.toml` compatible with OpenLinkToken.
 HTTPX allows `>=0.28.1,<0.30` so the extension can reuse either tested core-provided
-version instead of requiring an exact match. The generated requirements files
-still lock the bundled HTTPX version and hashes. To refresh that lock, append
-`--upgrade-package httpx` to the commands below.
-After changing a pin, regenerate both requirements files:
+version instead of requiring an exact match. The committed `uv.lock` records
+resolved versions and hashes. After changing dependency metadata, refresh it with:
 
 ```bash
-printf '%s\n' '-e .' | uv pip compile pyproject.toml - --universal --python-version 3.10 --generate-hashes --output-file requirements.txt
-printf '%s\n' '-e .' | uv pip compile pyproject.toml - --extra dev --universal --python-version 3.10 --generate-hashes --output-file requirements-dev.txt
+uv lock --default-index https://pypi.org/simple
 ```
+
+For an intentional HTTPX refresh, add `--upgrade-package httpx`.
 
 ### ML1 Assets
 
@@ -105,7 +94,7 @@ files from different model tags.
 ### Run Tests
 
 ```bash
-pytest src/test -v
+uv run --locked --extra dev pytest src/test -v
 ```
 
 ### Smoke Test
@@ -118,7 +107,7 @@ olt truveta login --domain dev.truveta-int.com
 ## Building a Wheel
 
 ```bash
-python -m build
+uv build
 ```
 
 This produces `dist/openlinktoken_ext_truveta-<version>-py3-none-any.whl` and the corresponding source distribution.
@@ -155,19 +144,16 @@ CI is defined in `.github/workflows/ci.yml` and runs on every push and pull requ
 
 1. Checks out the source.
 2. Sets up Python 3.12 and uv.
-3. Installs the package with dev extras.
+3. Syncs the package and dev extras from `uv.lock`.
 4. Lints with flake8 and autoflake (unused import detection).
 5. Runs the test suite (`pytest`).
    It also reruns exchange API tests with HTTPX 0.28.1 to verify the supported minimum.
 6. Builds the wheel and sdist (`python -m build`).
 7. Uploads `dist/` as a build artifact (7-day retention).
 
-For Dependabot PRs that change `pyproject.toml` or the requirements files,
-`.github/workflows/dependabot-regenerate-requirements.yml` regenerates `requirements.txt` and
-`requirements-dev.txt` with `uv pip compile` (universal, Python 3.10, hashed), pushes the result
-to the PR branch, and starts CI on the new commit. If resolution fails, the workflow fails;
-align the conflicting pin with OpenLinkToken manually. After this commit, Dependabot stops
-rebasing the PR automatically; comment `@dependabot recreate` to start over.
+Dependabot uses the `uv` package ecosystem to update `pyproject.toml` and
+`uv.lock`. CI runs `uv sync --locked`, so dependency metadata and the lock must
+stay aligned. The repository does not keep exported requirements files.
 
 ### Cross-Repository Standalone Integration
 
@@ -253,7 +239,7 @@ select a release version and `source_ref` to build from another ref. If
 The asset workflow:
 
 1. Builds the extension wheel and source distribution.
-2. On native Linux x64, Windows x64, and macOS Apple Silicon runners, builds separate CPython 3.11 and 3.12 jobs, downloads the locked runtime dependencies from `requirements.txt` using required hashes and binary wheels, then creates a flat dependency bundle for each target/ABI pair.
+2. On native Linux x64, Windows x64, and macOS Apple Silicon runners, builds separate CPython 3.11 and 3.12 jobs, exports locked runtime dependencies from `uv.lock`, and downloads only hash-verified binary wheels to create a flat dependency bundle for each target/ABI pair. The temporary export is not committed; pip is used only because uv has no wheel-download command and the bundle consumer requires wheel files.
 3. Waits for every dependency bundle, generates schema-v2 bootstrap and update manifests with each bundle's URL and SHA-256 digest, and publishes the wheel, source distribution, bundles, checksums, and manifests to the GitHub Release.
 4. Builds one-folder standalone distributions for Linux x64, Windows x64, and macOS Apple Silicon arm64 using PyInstaller, after the extension assets are published.
 5. Pulls the public OpenLinkToken ML1 OCI artifact with ORAS 1.3.3, verifies its manifest-declared sizes and SHA-256 digests, and installs it into the temporary smoke-test bundle.
@@ -340,9 +326,8 @@ The standalone spec requires the OpenLinkToken release dependencies from
 Install the release dependencies and build the model-free bundle:
 
 ```bash
-uv pip install -e ".[release]"
-uv pip install -r pyinstaller-requirements.txt
-pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
+uv sync --locked --extra release --group standalone --default-index https://pypi.org/simple
+uv run --no-sync pyinstaller --clean --noconfirm openlinktoken-ext-truveta.spec
 ```
 
 The build creates a reusable one-folder bundle under `dist/olt/`; run it with

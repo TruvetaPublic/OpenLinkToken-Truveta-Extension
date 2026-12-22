@@ -17,8 +17,10 @@ Use `uv sync --locked` for development, CI, and release setup. Generate the lock
 against public PyPI and pass that index explicitly to lock and sync commands.
 Remove committed requirements files and the workflow that regenerates them.
 For native release-bundle jobs, export the locked runtime dependencies to a
-temporary hashed requirements file, then use uv to download binary wheels.
-Keep release asset names, supported Python ABIs, and runtime behavior unchanged.
+temporary hashed requirements file. Use pip only to fetch the locked binary
+wheel artifacts because uv has no wheel-download command and the existing
+bundle consumer requires wheel files. Keep release asset names, supported
+Python ABIs, and runtime behavior unchanged.
 
 Update the Dev Container, version-bump workflow, Dependabot configuration,
 developer guide, and packaging tests. Do not change the standard wheel metadata

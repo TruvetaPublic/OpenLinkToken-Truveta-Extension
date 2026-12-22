@@ -38,22 +38,22 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install package with dev extras
-        run: uv pip install --system -e ".[dev]"
+      - name: Sync locked project and dev dependencies
+        run: uv sync --locked --extra dev --default-index https://pypi.org/simple
 
       - name: Lint with flake8
-        run: flake8 src/main src/test
+        run: uv run --no-sync flake8 src/main src/test
 
       - name: Check formatting with autoflake
-        run: autoflake --check --recursive --remove-all-unused-imports --remove-unused-variables src/main src/test
+        run: uv run --no-sync autoflake --check --recursive --remove-all-unused-imports --remove-unused-variables src/main src/test
 
       - name: Run tests with pytest
-        run: pytest src/test -v --junitxml=test-results-${{ matrix.python-version }}.xml
+        run: uv run --no-sync pytest src/test -v --junitxml=test-results-${{ matrix.python-version }}.xml
 
       - name: Verify minimum HTTPX compatibility
         run: |
-          uv pip install --system "httpx==0.28.1"
-          pytest src/test/openlinktoken_ext_truveta/api/test_exchange.py src/test/openlinktoken_ext_truveta/test_exchange_api.py -q
+          uv pip install --python .venv/bin/python --index-url https://pypi.org/simple "httpx==0.28.1"
+          uv run --no-sync pytest src/test/openlinktoken_ext_truveta/api/test_exchange.py src/test/openlinktoken_ext_truveta/test_exchange_api.py -q
 
       - name: Publish unit test results
         if: always()
@@ -64,7 +64,7 @@ jobs:
           comment_mode: off
 
       - name: Build distribution
-        run: python -m build
+        run: uv build
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7

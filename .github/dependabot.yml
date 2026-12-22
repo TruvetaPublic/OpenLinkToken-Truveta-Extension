@@ -21,28 +21,6 @@ updates:
     labels:
       - "dependencies"
       - "python"
-    groups:
-      python-dependencies:
-        patterns:
-          - "*"
-
-  # The uv updater also manages the generated pip requirements files in this repository.
-  # Keep this entry commented out to avoid duplicate Python update PRs.
-  # - package-ecosystem: "pip"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "weekly"
-  #   cooldown:
-  #     default-days: 7
-  #   groups:
-  #     weekly-batch:
-  #       patterns:
-  #         - "*"
-  #   open-pull-requests-limit: 1
-  #   target-branch: "develop"
-  #   labels:
-  #     - "dependencies"
-  #     - "python"
 
   - package-ecosystem: "github-actions"
     directory: "/"
