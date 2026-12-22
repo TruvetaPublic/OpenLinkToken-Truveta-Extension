@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       core_ref:
-        description: "OpenLinkToken branch, tag or SHA (default: tested protocol-2 baseline)"
+        description: "OpenLinkToken branch, tag or SHA (default: pinned protocol-2 baseline)"
         type: string
-        default: "7db08eb1b0646074d373521dfbe4fe1624514ed2"
+        default: "e66901ea95b32bf0cc3444c245c8c2c9d29eb7a2"
       extension_ref:
         description: "Extension branch, tag or SHA (default: selected workflow ref)"
         type: string
@@ -35,7 +35,7 @@ jobs:
         with:
           repository: TruvetaPublic/OpenLinkToken
           # Deliberate compatibility baseline; never silently follow a moving branch.
-          ref: ${{ inputs.core_ref || '7db08eb1b0646074d373521dfbe4fe1624514ed2' }}
+          ref: ${{ inputs.core_ref || 'e66901ea95b32bf0cc3444c245c8c2c9d29eb7a2' }}
           path: core
           persist-credentials: false
       - uses: actions/checkout@v7
