@@ -83,13 +83,13 @@ step_activate_venv() {
 step_install_packages() {
   echo "→ Installing extension package with dev extras"
   cd "$REPO_ROOT"
-  uv pip install -e ".[dev]"
+  uv sync --locked --extra dev --default-index https://pypi.org/simple
 }
 
 step_refresh_packages() {
   echo "→ Refreshing extension package"
   cd "$REPO_ROOT"
-  uv pip install -e ".[dev]"
+  uv sync --locked --extra dev --default-index https://pypi.org/simple
   echo "✓ Packages refreshed"
 }
 
@@ -160,10 +160,10 @@ step_install_prek() {
   skip_if_complete "prek-installed" "prek installation" && return 0
 
   echo "→ Installing prek (this may take a few minutes)"
-  "$VENV_DIR/bin/pip" install prek
+  uv tool install --upgrade prek
 
   echo "→ Installing prek hooks and environments (long-running operation)"
-  "$VENV_DIR/bin/prek" install --install-hooks || \
+  prek install --install-hooks || \
     echo "⚠ Warning: Could not install prek hooks (this is normal if git is not initialized)"
 
   mark_complete "prek-installed"

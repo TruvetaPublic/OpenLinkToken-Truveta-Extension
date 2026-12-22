@@ -30,6 +30,11 @@ release = [
     "openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git@main#subdirectory=lib/python/openlinktoken-cli",
 ]
 
+[dependency-groups]
+standalone = [
+    "pyinstaller==6.22.3",
+]
+
 [build-system]
 requires = ["setuptools==84.2.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"

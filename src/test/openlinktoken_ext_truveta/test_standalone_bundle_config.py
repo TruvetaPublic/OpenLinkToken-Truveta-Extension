@@ -23,7 +23,10 @@ INSTALL_SH_PATH = REPOSITORY_ROOT / "scripts" / "install.sh"
 INSTALL_PS1_PATH = REPOSITORY_ROOT / "scripts" / "install.ps1"
 BUMPVERSION_PATH = REPOSITORY_ROOT / ".bumpversion.cfg"
 PYPROJECT_PATH = REPOSITORY_ROOT / "pyproject.toml"
-REQUIREMENTS_DEV_PATH = REPOSITORY_ROOT / "requirements-dev.txt"
+UV_LOCK_PATH = REPOSITORY_ROOT / "uv.lock"
+STANDALONE_WORKFLOW_PATH = (
+    REPOSITORY_ROOT / ".github" / "workflows" / "standalone-integration.yml"
+)
 
 DEV_CORE_SOURCE_REF = "develop"
 RELEASE_CORE_SOURCE_REF = "main"
@@ -121,10 +124,35 @@ def test_release_workflow_builds_bundles_before_publishing_manifests():
     )
     assert "needs: [release-info, assemble-release-assets]" in workflow
     assert 'python-version: "3.12"' in workflow
+    assert "uv export --locked" in workflow
     assert "python -m pip download" in workflow
     assert "--require-hashes" in workflow
     assert "--only-binary=:all:" in workflow
-    assert 'if line.strip() != "-e ."' in workflow
+    assert "--no-emit-project" in workflow
+
+
+def test_locked_requirements_exports_are_used_only_for_wheel_downloads():
+    workflows = (
+        RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8"),
+        STANDALONE_WORKFLOW_PATH.read_text(encoding="utf-8"),
+    )
+    for workflow in workflows:
+        assert "uv export --locked --no-dev --no-emit-project" in workflow
+        assert "python -m pip download" in workflow
+        assert "--require-hashes" in workflow
+        assert "--only-binary=:all:" in workflow
+        assert 'Path("requirements.txt")' not in workflow
+
+
+def test_uv_lock_replaces_committed_requirements_files():
+    assert UV_LOCK_PATH.is_file()
+    assert not (REPOSITORY_ROOT / "requirements.txt").exists()
+    assert not (REPOSITORY_ROOT / "requirements-dev.txt").exists()
+    assert not (REPOSITORY_ROOT / "pyinstaller-requirements.txt").exists()
+
+    pyproject = PYPROJECT_PATH.read_text(encoding="utf-8")
+    assert "[dependency-groups]" in pyproject
+    assert '"pyinstaller==6.22.3"' in pyproject
 
 
 def test_manual_release_rebuild_can_override_existing_tag_source():
@@ -294,7 +322,7 @@ def test_bumpversion_updates_embedded_registry_version():
 
 def test_dev_and_release_core_sources_use_expected_branches():
     pyproject = PYPROJECT_PATH.read_text(encoding="utf-8")
-    requirements_dev = REQUIREMENTS_DEV_PATH.read_text(encoding="utf-8")
+    uv_lock = UV_LOCK_PATH.read_text(encoding="utf-8")
 
     assert (
         f"openlinktoken-cli @ git+https://github.com/TruvetaPublic/OpenLinkToken.git"
@@ -302,24 +330,31 @@ def test_dev_and_release_core_sources_use_expected_branches():
     ) in pyproject
     assert pyproject.count(f"@{RELEASE_CORE_SOURCE_REF}#subdirectory=") == 3
     assert 'conflicts = [[{ extra = "dev" }, { extra = "release" }]]' in pyproject
-    locked_core_lines = [
-        line
-        for line in requirements_dev.splitlines()
-        if line.startswith(
-            (
-                "openlinktoken @ ",
-                "openlinktoken-cli @ ",
-                "openlinktoken-core-ai @ ",
-            )
+
+    locked_sources = {name: {} for name in CORE_DISTRIBUTIONS}
+    package_blocks = re.findall(
+        r"(?ms)^\[\[package\]\]\n(.*?)(?=^\[\[package\]\]|\Z)",
+        uv_lock,
+    )
+    for package in package_blocks:
+        name_match = re.search(r'^name = "([^"]+)"$', package, re.MULTILINE)
+        if not name_match or name_match.group(1) not in CORE_DISTRIBUTIONS:
+            continue
+        source_match = re.search(
+            r'^source = \{ git = "[^"]*rev=(develop|main)#([0-9a-f]{40})" \}$',
+            package,
+            re.MULTILINE,
         )
-    ]
-    locked_core_refs = [
-        line.split("@")[-1].split("#", 1)[0] for line in locked_core_lines
-    ]
-    assert len(locked_core_lines) == 3
-    assert len(set(locked_core_refs)) == 1
-    assert len(locked_core_refs[0]) == 40
-    int(locked_core_refs[0], 16)
+        if source_match:
+            locked_sources[name_match.group(1)][source_match.group(1)] = (
+                source_match.group(2)
+            )
+
+    for branch in (DEV_CORE_SOURCE_REF, RELEASE_CORE_SOURCE_REF):
+        locked_core_refs = [locked_sources[name][branch] for name in CORE_DISTRIBUTIONS]
+        assert len(set(locked_core_refs)) == 1
+        assert len(locked_core_refs[0]) == 40
+        int(locked_core_refs[0], 16)
 
 
 def _run_spec_with_inventory_writer(tmp_path, inventory_writer):

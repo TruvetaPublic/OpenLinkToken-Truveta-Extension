@@ -67,7 +67,6 @@ These instructions apply to all work in this repository. Prioritize minimal, tar
 
 ## Quick Commands
 
-- Install dev deps (uv): `uv pip install -e ".[dev]"`
-- Install dev deps (pip): `pip install -e ".[dev]"`
-- Run tests: `pytest src/test -v`
-- Build artifacts: `python -m build`
+- Install dev deps: `uv sync --locked --extra dev --default-index https://pypi.org/simple`
+- Run tests: `uv run --locked --extra dev pytest src/test -v`
+- Build artifacts: `uv build`
