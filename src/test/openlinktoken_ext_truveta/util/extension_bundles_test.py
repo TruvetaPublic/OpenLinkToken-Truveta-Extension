@@ -129,7 +129,7 @@ def test_create_extension_bundle_assets_rejects_core_distributions(tmp_path):
 
 @pytest.mark.parametrize(
     ("core_httpx", "compatible"),
-    [("0.28.1", True), ("0.29.0", True), ("0.30.0", False)],
+    [("0.28.1", False), ("0.29.0", True), ("0.30.0", False)],
 )
 def test_bundle_reuses_compatible_core_httpx(
     tmp_path, monkeypatch, core_httpx, compatible

@@ -54,10 +54,9 @@ OpenLinkToken `develop` branch, and installs dev tools (`pytest`, `bump2version`
 versions `>=2.2.1,<3.0.0`.
 
 Keep shared dependency pins in `pyproject.toml` compatible with OpenLinkToken.
-HTTPX allows `>=0.28.1,<0.30` so the extension can reuse either tested core-provided
-version instead of requiring an exact match. The generated requirements files
-still lock the bundled HTTPX version and hashes. To refresh that lock, append
-`--upgrade-package httpx` to the commands below.
+HTTPX is pinned to `0.29.0`; `packaging==26.3` matches the core CLI pin.
+The extension and core `develop` both require `cryptography==51.0.1`.
+The generated requirements files lock the resolved versions, core commit, and hashes.
 After changing a pin, regenerate both requirements files:
 
 ```bash
@@ -158,7 +157,6 @@ CI is defined in `.github/workflows/ci.yml` and runs on every push and pull requ
 3. Installs the package with dev extras.
 4. Lints with flake8 and autoflake (unused import detection).
 5. Runs the test suite (`pytest`).
-   It also reruns exchange API tests with HTTPX 0.28.1 to verify the supported minimum.
 6. Builds the wheel and sdist (`python -m build`).
 7. Uploads `dist/` as a build artifact (7-day retention).
 
@@ -178,17 +176,22 @@ Linux x64, macOS arm64, and Windows x64 runners, each with CPython 3.11 and 3.12
 All six bundles must succeed before installation tests start.
 
 The core dependency graph is resolved independently, without extension-imposed
-constraints. Bundle validation reuses core-provided HTTPX 0.28.1 or 0.29.0 when the
-extension metadata permits it, while rejecting untested HTTPX 0.30 versions.
+constraints. Bundle validation only reuses core-provided HTTPX `0.29.0`, matching
+the extension's exact pin; other versions do not satisfy the requirement.
 The extension's locked HTTPX wheel is installed only when core does not provide it.
 The frozen dependency-bundle installer is present in the official core 2.3.0
-release; the official 2.2.1 release predates it, even though the pinned development
-baseline reports a 2.2.1 package version.
+release; the official 2.2.1 release predates it.
 
 Automatic runs use a pinned, protocol-2-compatible OpenLinkToken commit rather
-than a moving branch. OpenLinkToken also calls this reusable workflow on its own
+than a moving branch. The baseline is
+`e66901ea95b32bf0cc3444c245c8c2c9d29eb7a2`, which requires cryptography `51.0.1`.
+OpenLinkToken also calls this reusable workflow on its own
 pull requests with a pinned extension revision. Update the counterpart pins
 deliberately when changing the supported compatibility baseline.
+
+Release extras still use core `main`. While it requires cryptography `50.0.2`,
+release-extra installation cannot resolve with this extension's `51.0.1` pin.
+Core must release the matching dependency upgrade before extension standalone releases.
 
 To test two unmerged branches without publishing a release:
 
